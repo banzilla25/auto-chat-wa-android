@@ -9,18 +9,17 @@ Aplikasi web dashboard lokal di PC untuk mengirim pesan WhatsApp melalui perangk
 - **Pengaturan Jeda**: Jeda acak per chat (detik) dan jeda istirahat per batch (menit).
 - **Database Lokal (SQLite)**: Menyimpan status pengiriman (`pending`, `sent`, `failed`), mendukung **Pause / Resume / Stop**, ulangi yang gagal, dan ekspor laporan CSV.
 
-## Cara Menjalankan
+## Cara Menjalankan (1x Klik)
 1. Aktifkan **USB Debugging** di HP Android dan sambungkan ke PC.
-2. Pastikan device terdeteksi:
-   ```bash
-   adb devices
-   ```
-3. Install dependency & jalankan server:
-   ```bash
-   pip install -r requirements.txt
-   uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-   ```
-4. Buka `http://127.0.0.1:8000` di browser.
+2. Pastikan device terdeteksi (`adb devices`).
+3. **Di Windows**: cukup **double-click** file `start.bat` (otomatis buat `.venv`, install dependency, jalankan server, dan buka browser ke `http://127.0.0.1:8000`).
+4. **Di Linux/macOS**: jalankan `./start.sh`.
+
+Atau secara manual:
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
 
 ## Menjalankan Test
 ```bash
