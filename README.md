@@ -23,6 +23,11 @@ Aplikasi web dashboard lokal di PC untuk mengirim pesan WhatsApp melalui perangk
 - **Di Windows**: cukup **double-click** file `start.bat` (otomatis cek/download ADB, buat `.venv`, install semua dependency, jalankan server, dan buka browser ke `http://127.0.0.1:8000`).
 - **Di Linux/macOS**: jalankan `./start.sh`.
 
+## Cara Update Aplikasi (Tanpa Menghapus Data)
+- **Di Windows**: cukup **double-click** file `update.bat`.
+- **Di Linux/macOS**: jalankan `./update.sh`.
+- Script updater otomatis mengambil versi terbaru dari GitHub (`git pull` jika pakai Git, atau download ZIP terbaru jika tidak pakai Git) **tanpa menghapus** database kontak/kampanye di folder `data/`, `.venv/`, maupun `tools/`.
+
 ## Menjalankan Test
 ```bash
 pytest -v
