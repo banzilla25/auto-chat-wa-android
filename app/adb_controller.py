@@ -101,23 +101,36 @@ class AdbWhatsAppSender:
         deadline = time.time() + wait_timeout
         send_selectors = [
             {"resourceId": f"{wa_package}:id/send"},
+            {"resourceIdMatches": ".*:id/send"},
             {"description": "Send"},
             {"description": "Kirim"},
+            {"descriptionContains": "Kirim"},
+            {"descriptionContains": "Send"},
         ]
+        not_registered_regex = (
+            r"(?i).*(isn't on whatsapp|not on whatsapp|tidak ada di whatsapp|"
+            r"tidak terdaftar|belum terdaftar|tidak ditemukan|tidak valid|invalid phone).*"
+        )
 
         while time.time() < deadline:
-            # Check for "isn't on WhatsApp" dialog
-            if d(textContains="isn't on WhatsApp").exists or d(textContains="tidak ada di WhatsApp").exists:
-                ok_btn = d(text="OK")
-                if ok_btn.exists:
-                    ok_btn.click()
+            # Check for "isn't on WhatsApp" / unregistered number dialog
+            if d(textMatches=not_registered_regex).exists:
+                for ok_sel in ({"text": "OK"}, {"text": "OKE"}, {"textMatches": "(?i)ok|oke|tutup|close"}):
+                    ok_btn = d(**ok_sel)
+                    if ok_btn.exists:
+                        ok_btn.click()
+                        break
                 raise RuntimeError(f"Nomor {phone} tidak terdaftar di WhatsApp.")
 
             for sel in send_selectors:
                 btn = d(**sel)
                 if btn.exists:
                     btn.click()
-                    time.sleep(1.0)
+                    time.sleep(0.8)
+                    # Retry once if the Send button is still visible (e.g. first tap only focused window)
+                    if btn.exists:
+                        btn.click()
+                        time.sleep(0.8)
                     return
 
             time.sleep(0.5)

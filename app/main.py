@@ -74,17 +74,18 @@ def _parse_tabular_upload(filename: str, raw: bytes) -> tuple[list[str], list[di
             text = raw.decode("utf-8-sig")
         except UnicodeDecodeError:
             text = raw.decode("cp1252", errors="replace")
-        sample = text[:4096]
-        delimiter = ","
-        try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-            delimiter = dialect.delimiter
-        except csv.Error:
-            first_line = text.splitlines()[0] if text.splitlines() else ""
-            if ";" in first_line and "," not in first_line:
-                delimiter = ";"
-            elif "\t" in first_line and "," not in first_line:
-                delimiter = "\t"
+        first_line = next((ln for ln in text.splitlines() if ln.strip()), "")
+        counts = {sep: first_line.count(sep) for sep in (";", ",", "\t", "|")}
+        best_sep = max(counts, key=lambda k: counts[k])
+        if counts[best_sep] > 0:
+            delimiter = best_sep
+        else:
+            delimiter = ","
+            try:
+                dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+                delimiter = dialect.delimiter
+            except csv.Error:
+                pass
         reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
         headers = [str(h).strip() for h in (reader.fieldnames or []) if h is not None and str(h).strip()]
         for row in reader:
