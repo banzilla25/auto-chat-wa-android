@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Chat WA Android — Dashboard Lokal</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --warn: #eab308;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+    h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      font-size: 0.9rem;
+    }
+    input[type="checkbox"] { width: auto; }
+    textarea { min-height: 90px; resize: vertical; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > * { flex: 1; }
+    button {
+      padding: 9px 14px; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: 600; font-size: 0.88rem; color: #fff; background: #475569;
+    }
+    button.primary { background: var(--primary); color: #052e16; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.warn { background: var(--warn); color: #422006; }
+    button.danger { background: var(--danger); }
+    button.small { padding: 5px 10px; font-size: 0.8rem; }
+    .stats { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .pill { background: #0f172a; border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; }
+    .tag-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+    .tag-chip {
+      background: #0c4a6e; color: #bae6fd; border: 1px solid #0284c7;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+    }
+    .tag-chip:hover { background: #0284c7; color: #fff; }
+    .tpl-item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #0f172a; }
+    .tpl-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.84rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge.pending { background: #334155; color: #e2e8f0; }
+    .badge.sent { background: #14532d; color: #86efac; }
+    .badge.failed { background: #7f1d1d; color: #fca5a5; }
+    .status-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 0.88rem; white-space: pre-wrap; }
+    .mapping-box { margin-top: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #0f172a; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row" style="justify-content:space-between; flex-wrap:wrap">
+      <div>
+        <h1>Auto Chat WA Android</h1>
+        <p class="sub">Kontrol pesan WhatsApp via ADB • Multi-Template Acak • Spintax • Dry-Run</p>
+      </div>
+      <div class="row" style="flex:0 0 auto; min-width:340px">
+        <select id="campaignSelect" onchange="selectCampaign()"></select>
+        <button style="flex:0 0 auto" onclick="createCampaign()">+ Kampanye Baru</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Koneksi Device & Pre-Flight Check</h2>
+        <label>Pilih HP (ADB Devices)</label>
+        <div class="row">
+          <select id="deviceSerial"><option value="">-- Klik Refresh --</option></select>
+          <button style="flex:0 0 auto" onclick="loadDevices()">Refresh</button>
+          <button style="flex:0 0 auto" onclick="runPreflight()">Cek Kesiapan</button>
+        </div>
+        <div class="status-box" id="preflightBox" style="display:none"></div>
+
+        <label>Versi WhatsApp di HP</label>
+        <select id="waPackage">
+          <option value="com.whatsapp">WhatsApp Reguler (com.whatsapp)</option>
+          <option value="com.whatsapp.w4b">WhatsApp Business (com.whatsapp.w4b)</option>
+        </select>
+
+        <h2 style="margin-top:18px">2. Pengaturan Jeda</h2>
+        <div class="row">
+          <div>
+            <label>Jeda Min (detik)</label>
+            <input type="number" id="delayMin" value="5" min="1" />
+          </div>
+          <div>
+            <label>Jeda Max (detik)</label>
+            <input type="number" id="delayMax" value="12" min="1" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Istirahat tiap (jumlah chat)</label>
+            <input type="number" id="batchSize" value="20" min="1" />
+          </div>
+          <div>
+            <label>Lama istirahat (menit)</label>
+            <input type="number" id="batchPause" value="3" min="0" />
+          </div>
+        </div>
+
+        <h2 style="margin-top:18px">Test Kirim 1 Pesan</h2>
+        <div class="row">
+          <input type="text" id="testPhone" placeholder="Nomor sendiri, misal 08123456789" />
+          <button style="flex:0 0 auto" onclick="testSend()">Test Kirim</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Multi-Template Pesan & Spintax</h2>
+        <label>Klik tag kolom untuk menyisipkan, atau pakai spintax seperti <code>{Halo|Hai|Selamat siang}</code>:</label>
+        <div class="tag-bar" id="tagBar">
+          <button type="button" class="tag-chip" onclick="insertTag('{username}')">{username}</button>
+          <button type="button" class="tag-chip" onclick="insertTag('{nomor}')">{nomor}</button>
+        </div>
+
+        <div id="templatesContainer"></div>
+        <div class="row" style="margin-bottom:10px">
+          <button type="button" onclick="addTemplateBox()">+ Tambah Variasi Template</button>
+          <button type="button" onclick="previewTemplate()">Preview Pesan</button>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:12px; cursor:pointer">
+          <input type="checkbox" id="dryRunCheck" />
+          <span>Mode Simulasi (Dry-Run: tidak benar-benar kirim ke WhatsApp)</span>
+        </label>
+
+        <div class="row">
+          <button class="primary" onclick="startCampaign()">Mulai</button>
+          <button class="warn" onclick="pauseCampaign()">Pause</button>
+          <button onclick="resumeCampaign()">Resume</button>
+          <button class="danger" onclick="stopCampaign()">Stop</button>
+        </div>
+
+        <div class="status-box" id="statusBox">Status: idle</div>
+        <div class="status-box" id="previewBox" style="display:none; border-color:#0284c7;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Data Kontak Kampanye Aktif</h2>
+      <div class="grid" style="margin-bottom:14px">
+        <div>
+          <label>Import Excel (.xlsx) atau CSV</label>
+          <div class="row">
+            <input type="file" id="importFile" accept=".csv,.xlsx" onchange="inspectFile()" />
+          </div>
+          <div class="mapping-box" id="mappingBox">
+            <div class="row">
+              <div>
+                <label>Kolom Nomor WA</label>
+                <select id="phoneColSelect"></select>
+              </div>
+              <div>
+                <label>Kolom Username / Nama</label>
+                <select id="nameColSelect"></select>
+              </div>
+            </div>
+            <div style="margin-top:10px">
+              <button class="primary small" onclick="importContacts()">Import Sekarang (<span id="rowCountLabel">0</span> baris)</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label>Tambah Manual (Nomor & Username)</label>
+          <div class="row">
+            <input type="text" id="manualPhone" placeholder="08123456789" />
+            <input type="text" id="manualName" placeholder="Username / Nama" />
+            <button style="flex:0 0 auto" onclick="addManual()">Tambah</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats" id="statsBar"></div>
+      <div class="row" style="margin-bottom:12px; justify-content:flex-start">
+        <button style="flex:0 0 auto" onclick="retryFailed()">Ulangi yang Gagal</button>
+        <button style="flex:0 0 auto" onclick="window.location='/api/contacts/export'">Ekspor Laporan CSV</button>
+        <button class="danger" style="flex:0 0 auto" onclick="clearContacts()">Hapus Semua</button>
+      </div>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Nomor</th><th>Username / Nama</th><th>Status</th><th>Keterangan</th></tr>
+          </thead>
+          <tbody id="contactsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let activeTextarea = null;
+    let latestContacts = [];
+
+    function addTemplateBox(initialText = '') {
+      const container = document.getElementById('templatesContainer');
+      const idx = container.children.length + 1;
+      const div = document.createElement('div');
+      div.className = 'tpl-item';
+      div.innerHTML = `
+        <div class="tpl-header">
+          <span>Variasi Template #${idx}</span>
+          ${idx > 1 ? '<button type="button" class="danger small" onclick="this.closest(\'.tpl-item\').remove(); renumberTemplates();">Hapus</button>' : ''}
+        </div>
+        <textarea class="tpl-textarea" placeholder="{Halo|Hai} {username}, ...">${initialText}</textarea>
+      `;
+      const ta = div.querySelector('textarea');
+      ta.addEventListener('focus', () => { activeTextarea = ta; });
+      container.appendChild(div);
+      activeTextarea = ta;
+    }
+
+    function renumberTemplates() {
+      document.querySelectorAll('#templatesContainer .tpl-item').forEach((el, i) => {
+        el.querySelector('.tpl-header span').textContent = `Variasi Template #${i + 1}`;
+      });
+    }
+
+    function insertTag(tag) {
+      const tas = document.querySelectorAll('.tpl-textarea');
+      const target = activeTextarea || tas[0];
+      if (!target) return;
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      target.value = target.value.slice(0, start) + tag + target.value.slice(end);
+      target.focus();
+      target.selectionStart = target.selectionEnd = start + tag.length;
+    }
+
+    function renderTagBar(headers) {
+      const bar = document.getElementById('tagBar');
+      const base = ['username', 'nomor'];
+      const merged = [...base];
+      (headers || []).forEach(h => {
+        if (!merged.some(m => m.toLowerCase() === h.toLowerCase())) merged.push(h);
+      });
+      bar.innerHTML = merged.map(h =>
+        `<button type="button" class="tag-chip" onclick="insertTag('{${h}}')">{${h}}</button>`
+      ).join('');
+    }
+
+    async function loadCampaigns() {
+      const res = await fetch('/api/campaigns');
+      const data = await res.json();
+      const sel = document.getElementById('campaignSelect');
+      sel.innerHTML = data.campaigns.map(c =>
+        `<option value="${c.id}" ${c.id === data.active_campaign_id ? 'selected' : ''}>${c.name} (${c.sent || 0}/${c.total || 0})</option>`
+      ).join('');
+    }
+
+    async function createCampaign() {
+      const name = prompt('Nama kampanye baru (misal: FollowUp Desember):');
+      if (!name || !name.trim()) return;
+      await fetch('/api/campaigns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim() })
+      });
+      await loadCampaigns();
+      await loadContacts();
+    }
+
+    async function selectCampaign() {
+      const id = document.getElementById('campaignSelect').value;
+      const res = await fetch(`/api/campaigns/${id}/select`, { method: 'POST' });
+      if (!res.ok) {
+        const d = await res.json();
+        alert(d.detail || 'Gagal ganti kampanye');
+        await loadCampaigns();
+        return;
+      }
+      await loadContacts();
+    }
+
+    async function loadDevices() {
+      const res = await fetch('/api/devices');
+      const data = await res.json();
+      const sel = document.getElementById('deviceSerial');
+      sel.innerHTML = '';
+      if (!data.devices.length) {
+        sel.innerHTML = '<option value="">Tidak ada HP terdeteksi (cek USB Debugging)</option>';
+        return;
+      }
+      data.devices.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.serial;
+        opt.textContent = d.model ? `${d.model} (${d.serial})` : d.serial;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function runPreflight() {
+      const res = await fetch('/api/devices/preflight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          device_serial: document.getElementById('deviceSerial').value,
+          wa_package: document.getElementById('waPackage').value
+        })
+      });
+      const data = await res.json();
+      const box = document.getElementById('preflightBox');
+      box.style.display = 'block';
+      const lines = (data.checks || []).map(c => `${c.ok ? '[OK]' : '[GAGAL]'} ${c.name}: ${c.detail}`);
+      if (data.error) lines.push(`Error: ${data.error}`);
+      box.textContent = lines.join('\n') || (data.ok ? 'Device siap!' : 'Gagal cek device');
+    }
+
+    async function testSend() {
+      const phone = document.getElementById('testPhone').value;
+      const tas = Array.from(document.querySelectorAll('.tpl-textarea'));
+      const tpl = (activeTextarea || tas[0])?.value || '';
+      const sample = latestContacts[0] || { name: 'Tester', variables: {} };
+      const res = await fetch('/api/campaign/test-send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          device_serial: document.getElementById('deviceSerial').value,
+          wa_package: document.getElementById('waPackage').value,
+          phone,
+          template: tpl,
+          variables: { username: sample.name || 'Tester', nama: sample.name || 'Tester', ...(sample.variables || {}) }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Gagal test kirim');
+      alert(`Pesan uji coba terkirim ke ${data.phone}!`);
+    }
+
+    async function loadContacts() {
+      const res = await fetch('/api/contacts');
+      const data = await res.json();
+      latestContacts = data.contacts || [];
+      renderTagBar(data.headers || []);
+      const s = data.summary;
+      document.getElementById('statsBar').innerHTML = `
+        <span class="pill">Total: ${s.total}</span>
+        <span class="pill">Pending: ${s.pending}</span>
+        <span class="pill">Terkirim: ${s.sent}</span>
+        <span class="pill">Gagal: ${s.failed}</span>
+      `;
+      document.getElementById('contactsBody').innerHTML = latestContacts.map(c => `
+        <tr>
+          <td>${c.id}</td>
+          <td>${c.phone}</td>
+          <td>${c.name || '-'}</td>
+          <td><span class="badge ${c.status}">${c.status}</span></td>
+          <td>${c.error_message || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadStatus() {
+      const res = await fetch('/api/campaign/status');
+      const data = await res.json();
+      const st = data.state || {};
+      document.getElementById('statusBox').textContent =
+        `Status: ${st.status || 'idle'} — ${st.last_message || 'Siap.'}`;
+    }
+
+    async function inspectFile() {
+      const fileInput = document.getElementById('importFile');
+      if (!fileInput.files.length) return;
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      const res = await fetch('/api/contacts/inspect', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Gagal membaca header file');
+
+      const phoneSel = document.getElementById('phoneColSelect');
+      const nameSel = document.getElementById('nameColSelect');
+      phoneSel.innerHTML = data.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      nameSel.innerHTML = `<option value="">-- Tidak ada --</option>` +
+        data.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+
+      if (data.suggested_phone_column) phoneSel.value = data.suggested_phone_column;
+      if (data.suggested_name_column) nameSel.value = data.suggested_name_column;
+      document.getElementById('rowCountLabel').textContent = data.row_count;
+      document.getElementById('mappingBox').style.display = 'block';
+    }
+
+    async function importContacts() {
+      const fileInput = document.getElementById('importFile');
+      if (!fileInput.files.length) return alert('Pilih file CSV/XLSX dulu.');
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      fd.append('phone_column', document.getElementById('phoneColSelect').value);
+      fd.append('name_column', document.getElementById('nameColSelect').value);
+      const res = await fetch('/api/contacts/import', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Gagal import');
+      alert(`Berhasil import ${data.added} kontak (duplikat dilewati: ${data.skipped_duplicates}).`);
+      document.getElementById('mappingBox').style.display = 'none';
+      loadContacts();
+      loadCampaigns();
+    }
+
+    async function addManual() {
+      const phone = document.getElementById('manualPhone').value;
+      const name = document.getElementById('manualName').value;
+      const res = await fetch('/api/contacts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, name })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Gagal menambah kontak');
+      document.getElementById('manualPhone').value = '';
+      document.getElementById('manualName').value = '';
+      loadContacts();
+      loadCampaigns();
+    }
+
+    async function previewTemplate() {
+      const tas = Array.from(document.querySelectorAll('.tpl-textarea'));
+      const tpl = (activeTextarea || tas[0])?.value || '';
+      const sample = latestContacts[0] || { phone: '628123456789', name: 'Budi', variables: { kota: 'Jakarta' } };
+      const vars = {
+        username: sample.name || 'Budi',
+        nama: sample.name || 'Budi',
+        nomor: sample.phone || '628123456789',
+        ...(sample.variables || {})
+      };
+      const res = await fetch('/api/template/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ template: tpl, variables: vars })
+      });
+      const data = await res.json();
+      const box = document.getElementById('previewBox');
+      box.style.display = 'block';
+      box.textContent = `Preview (contoh kontak #1):\n${data.rendered}`;
+    }
+
+    async function startCampaign() {
+      const templates = Array.from(document.querySelectorAll('.tpl-textarea'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+      const payload = {
+        device_serial: document.getElementById('deviceSerial').value,
+        wa_package: document.getElementById('waPackage').value,
+        templates,
+        dry_run: document.getElementById('dryRunCheck').checked,
+        delay_min_sec: Number(document.getElementById('delayMin').value),
+        delay_max_sec: Number(document.getElementById('delayMax').value),
+        batch_size: Number(document.getElementById('batchSize').value),
+        batch_pause_min: Number(document.getElementById('batchPause').value),
+      };
+      const res = await fetch('/api/campaign/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.detail || 'Gagal memulai');
+      loadStatus();
+    }
+
+    async function pauseCampaign() { await fetch('/api/campaign/pause', { method: 'POST' }); loadStatus(); }
+    async function resumeCampaign() { await fetch('/api/campaign/resume', { method: 'POST' }); loadStatus(); }
+    async function stopCampaign() { await fetch('/api/campaign/stop', { method: 'POST' }); loadStatus(); }
+    async function retryFailed() { await fetch('/api/contacts/retry-failed', { method: 'POST' }); loadContacts(); }
+    async function clearContacts() {
+      if (!confirm('Hapus semua kontak di kampanye ini?')) return;
+      await fetch('/api/contacts', { method: 'DELETE' });
+      loadContacts();
+      loadCampaigns();
+    }
+
+    addTemplateBox();
+    loadCampaigns();
+    loadDevices();
+    loadContacts();
+    loadStatus();
+    setInterval(() => { loadContacts(); loadStatus(); loadCampaigns(); }, 3000);
+  </script>
+</body>
+</html>
