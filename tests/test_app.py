@@ -97,6 +97,38 @@ def test_api_campaigns_preflight_test_send_and_import(tmp_path: Path) -> None:
     assert fake_sender.sent[-1][3] == "Uji coba ke 628111222333"
 
 
+def test_api_semicolon_csv_import(tmp_path: Path) -> None:
+    test_db = tmp_path / "semi.db"
+    db.init_db(test_db)
+    worker.db_path = test_db
+    worker.sender = FakeSender()
+    client = TestClient(app)
+
+    semi_csv = "username;nomor\nameliadade24;62 81383981092\nriskanf71;62 85771247556\n"
+    inspect_res = client.post(
+        "/api/contacts/inspect",
+        files={"file": ("reachout.csv", io.BytesIO(semi_csv.encode("utf-8")), "text/csv")},
+    )
+    assert inspect_res.status_code == 200
+    assert inspect_res.json()["headers"] == ["username", "nomor"]
+    assert inspect_res.json()["suggested_phone_column"] == "nomor"
+    assert inspect_res.json()["suggested_name_column"] == "username"
+
+    import_res = client.post(
+        "/api/contacts/import",
+        data={"phone_column": "nomor", "name_column": "username"},
+        files={"file": ("reachout.csv", io.BytesIO(semi_csv.encode("utf-8")), "text/csv")},
+    )
+    assert import_res.status_code == 200
+    assert import_res.json()["added"] == 2
+
+    contacts = client.get("/api/contacts").json()["contacts"]
+    assert contacts[0]["name"] == "ameliadade24"
+    assert contacts[0]["phone"] == "6281383981092"
+    assert contacts[1]["name"] == "riskanf71"
+    assert contacts[1]["phone"] == "6285771247556"
+
+
 def test_worker_dry_run_and_randomized_templates(tmp_path: Path) -> None:
     test_db = tmp_path / "worker.db"
     db.init_db(test_db)
