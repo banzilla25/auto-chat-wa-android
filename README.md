@@ -3,23 +3,25 @@
 Aplikasi web dashboard lokal di PC untuk mengirim pesan WhatsApp melalui perangkat Android asli menggunakan **ADB** dan **uiautomator2**.
 
 ## Fitur Utama
-- **Deteksi Device ADB**: Mendukung koneksi USB maupun Wi-Fi ADB.
+- **Deteksi Device ADB & Pre-Flight Check**: Mendukung koneksi USB maupun Wi-Fi ADB, cek status WhatsApp & layar HP.
 - **Pilihan Aplikasi WhatsApp**: Mendukung WhatsApp Reguler (`com.whatsapp`) dan WhatsApp Business (`com.whatsapp.w4b`).
-- **Import Data Kontak**: Upload file `.xlsx` atau `.csv`, serta tambah kontak manual. Mendukung variabel template dinamis sesuai nama kolom (misal `{nama}`, `{tagihan}`, `{kota}`).
-- **Pengaturan Jeda**: Jeda acak per chat (detik) dan jeda istirahat per batch (menit).
-- **Database Lokal (SQLite)**: Menyimpan status pengiriman (`pending`, `sent`, `failed`), mendukung **Pause / Resume / Stop**, ulangi yang gagal, dan ekspor laporan CSV.
+- **Import Data Kontak (.xlsx / .csv)**: Auto-deteksi header kolom, mapping kolom manual, skip nomor duplikat otomatis, dan tombol klik-langsung tag `{header}` (`{username}`, `{kota}`, dll.).
+- **Multi-Template Acak & Spintax**: Variasi template acak per penerima + spintax `{Halo|Hai|Selamat siang}`.
+- **Test Kirim & Mode Simulasi (Dry-Run)**: Uji coba 1 pesan ke nomor sendiri atau simulasi penuh tanpa mengirim.
+- **Pengaturan Jeda & Multi-Kampanye**: Jeda acak per chat (detik), jeda istirahat per batch (menit), Pause/Resume/Stop, riwayat per kampanye (SQLite), dan ekspor laporan CSV.
+
+## Persiapan Awal (Cukup 1x)
+1. **Install Python 3.10+** di PC ([python.org/downloads](https://www.python.org/downloads/)) — saat instalasi di Windows, pastikan mencentang **"Add Python to PATH"**.
+2. **Aktifkan USB Debugging di HP Android**:
+   - Buka **Settings / Pengaturan** → **About Phone / Tentang Ponsel** → ketuk **Build Number / Nomor Bentukan** sebanyak **7x** sampai muncul *"You are now a developer!"*.
+   - Masuk ke **Settings** → **Developer Options / Opsi Pengembang** → aktifkan **USB Debugging**.
+   - Sambungkan HP ke PC pakai kabel USB, lalu jika muncul pop-up *"Allow USB debugging?"* di layar HP, centang *Always allow* dan pilih **OK / Izinkan**.
+
+> **Catatan:** Kamu **tidak perlu** repot mengunduh ADB secara manual. Script `start.bat` / `start.sh` akan otomatis mengunduh **Android Platform Tools (ADB)** resmi dari Google jika belum ada di PC kamu.
 
 ## Cara Menjalankan (1x Klik)
-1. Aktifkan **USB Debugging** di HP Android dan sambungkan ke PC.
-2. Pastikan device terdeteksi (`adb devices`).
-3. **Di Windows**: cukup **double-click** file `start.bat` (otomatis buat `.venv`, install dependency, jalankan server, dan buka browser ke `http://127.0.0.1:8000`).
-4. **Di Linux/macOS**: jalankan `./start.sh`.
-
-Atau secara manual:
-```bash
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
+- **Di Windows**: cukup **double-click** file `start.bat` (otomatis cek/download ADB, buat `.venv`, install semua dependency, jalankan server, dan buka browser ke `http://127.0.0.1:8000`).
+- **Di Linux/macOS**: jalankan `./start.sh`.
 
 ## Menjalankan Test
 ```bash
