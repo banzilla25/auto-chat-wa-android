@@ -51,6 +51,11 @@ class PreflightRequest(BaseModel):
     wa_package: str = "com.whatsapp"
 
 
+class StayAwakeRequest(BaseModel):
+    device_serial: str
+    enabled: bool = True
+
+
 class TestSendRequest(BaseModel):
     device_serial: str
     wa_package: str = "com.whatsapp"
@@ -129,6 +134,14 @@ def api_list_devices() -> dict[str, Any]:
 @app.post("/api/devices/preflight")
 def api_preflight_check(req: PreflightRequest) -> dict[str, Any]:
     return worker.sender.preflight_check(req.device_serial, req.wa_package)
+
+
+@app.post("/api/devices/stay-awake")
+def api_stay_awake(req: StayAwakeRequest) -> dict[str, Any]:
+    try:
+        return worker.sender.set_stay_awake(req.device_serial, req.enabled)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/campaigns")

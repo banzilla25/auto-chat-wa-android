@@ -24,6 +24,9 @@ class FakeSender:
             "error": "",
         }
 
+    def set_stay_awake(self, device_serial: str, enabled: bool) -> dict[str, Any]:
+        return {"ok": True, "stay_awake": enabled}
+
     def send_message(self, device_serial: str, wa_package: str, phone: str, text: str) -> None:
         self.sent.append((device_serial, wa_package, phone, text))
 
@@ -52,10 +55,14 @@ def test_api_campaigns_preflight_test_send_and_import(tmp_path: Path) -> None:
 
     client = TestClient(app)
 
-    # Preflight
+    # Preflight & stay-awake
     pf = client.post("/api/devices/preflight", json={"device_serial": "emulator-5554"})
     assert pf.status_code == 200
     assert pf.json()["ok"] is True
+
+    sa = client.post("/api/devices/stay-awake", json={"device_serial": "emulator-5554", "enabled": True})
+    assert sa.status_code == 200
+    assert sa.json()["stay_awake"] is True
 
     # Create and switch campaign
     c_res = client.post("/api/campaigns", json={"name": "Promo Desember"})

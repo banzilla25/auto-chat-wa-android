@@ -89,6 +89,11 @@
         </div>
         <div class="status-box" id="preflightBox" style="display:none"></div>
 
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; cursor:pointer">
+          <input type="checkbox" id="stayAwakeCheck" onchange="toggleStayAwake()" />
+          <span>Layar HP Tetap Menyala saat USB tercolok (Anti Auto-Sleep)</span>
+        </label>
+
         <label>Versi WhatsApp di HP</label>
         <select id="waPackage">
           <option value="com.whatsapp">WhatsApp Reguler (com.whatsapp)</option>
@@ -323,6 +328,26 @@
       const lines = (data.checks || []).map(c => `${c.ok ? '[OK]' : '[GAGAL]'} ${c.name}: ${c.detail}`);
       if (data.error) lines.push(`Error: ${data.error}`);
       box.textContent = lines.join('\n') || (data.ok ? 'Device siap!' : 'Gagal cek device');
+    }
+
+    async function toggleStayAwake() {
+      const enabled = document.getElementById('stayAwakeCheck').checked;
+      const serial = document.getElementById('deviceSerial').value;
+      const res = await fetch('/api/devices/stay-awake', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_serial: serial, enabled })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('stayAwakeCheck').checked = !enabled;
+        return alert(data.detail || 'Gagal mengatur Stay Awake');
+      }
+      const box = document.getElementById('preflightBox');
+      box.style.display = 'block';
+      box.textContent = enabled
+        ? '[OK] Layar HP diatur tetap menyala selama USB tercolok (Stay Awake ON).'
+        : '[INFO] Layar HP kembali normal (Stay Awake OFF).';
     }
 
     async function testSend() {

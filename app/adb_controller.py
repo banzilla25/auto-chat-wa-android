@@ -11,6 +11,8 @@ class WhatsAppSender(Protocol):
 
     def preflight_check(self, device_serial: str, wa_package: str) -> dict[str, Any]: ...
 
+    def set_stay_awake(self, device_serial: str, enabled: bool) -> dict[str, Any]: ...
+
     def send_message(self, device_serial: str, wa_package: str, phone: str, text: str) -> None: ...
 
 
@@ -27,6 +29,31 @@ class AdbWhatsAppSender:
                 pass
             devices.append({"serial": dev.serial, "model": model})
         return devices
+
+    def _get_screen_status(self, dev: adbutils.AdbDevice) -> tuple[bool, bool]:
+        """Return (is_awake, is_locked)."""
+        power_out = dev.shell("dumpsys power | grep -E 'mWakefulness|Display Power'").strip()
+        is_awake = ("Awake" in power_out or "ON" in power_out) if power_out else True
+
+        win_out = dev.shell(
+            "dumpsys window | grep -E 'mDreamingLockscreen|isStatusBarKeyguard|mShowingLockscreen'"
+        ).strip()
+        is_locked = (
+            "mDreamingLockscreen=true" in win_out
+            or "isStatusBarKeyguard=true" in win_out
+            or "mShowingLockscreen=true" in win_out
+        )
+        return is_awake, is_locked
+
+    def set_stay_awake(self, device_serial: str, enabled: bool) -> dict[str, Any]:
+        if not device_serial:
+            raise ValueError("Device ADB belum dipilih.")
+        dev = adbutils.adb.device(serial=device_serial)
+        mode = "true" if enabled else "false"
+        dev.shell(f"svc power stayon {mode}")
+        if enabled:
+            dev.shell("input keyevent KEYCODE_WAKEUP")
+        return {"ok": True, "stay_awake": enabled}
 
     def preflight_check(self, device_serial: str, wa_package: str) -> dict[str, Any]:
         if not device_serial:
@@ -51,19 +78,30 @@ class AdbWhatsAppSender:
                 }
             )
 
-            # Check screen awake / lockscreen via dumpsys
-            power_out = dev.shell("dumpsys power | grep -E 'mWakefulness|Display Power'").strip()
-            is_awake = "Awake" in power_out or "ON" in power_out or not power_out
+            is_awake, is_locked = self._get_screen_status(dev)
             checks.append(
                 {
                     "name": "Layar HP",
                     "ok": is_awake,
-                    "detail": "Menyala" if is_awake else "Mati / Terkunci (nyalakan layar HP)",
+                    "detail": "Menyala" if is_awake else "Mati (layar dalam kondisi sleep)",
+                }
+            )
+            checks.append(
+                {
+                    "name": "Kunci Layar (Unlock)",
+                    "ok": not is_locked,
+                    "detail": "Terbuka" if not is_locked else "Terkunci (silakan buka kunci HP dulu)",
                 }
             )
 
             all_ok = all(c["ok"] for c in checks)
-            err = "" if all_ok else "Beberapa pengecekan pre-flight gagal."
+            err = ""
+            if not is_awake:
+                err = "Layar HP mati. Nyalakan layar atau aktifkan 'Layar Tetap Menyala'."
+            elif is_locked:
+                err = "HP masih terkunci (lockscreen). Silakan unlock HP terlebih dahulu."
+            elif not all_ok:
+                err = "Beberapa pengecekan pre-flight gagal."
             return {"ok": all_ok, "checks": checks, "error": err}
         except Exception as exc:
             return {"ok": False, "checks": checks, "error": str(exc)}
@@ -78,6 +116,17 @@ class AdbWhatsAppSender:
     ) -> None:
         if not device_serial:
             raise ValueError("Device ADB belum dipilih.")
+
+        dev = adbutils.adb.device(serial=device_serial)
+        is_awake, is_locked = self._get_screen_status(dev)
+        if not is_awake:
+            dev.shell("input keyevent KEYCODE_WAKEUP")
+            time.sleep(0.5)
+            is_awake, is_locked = self._get_screen_status(dev)
+        if not is_awake:
+            raise RuntimeError("Layar HP mati (sleep). Nyalakan layar atau aktifkan Stay Awake.")
+        if is_locked:
+            raise RuntimeError("HP belum di-unlock (masih di lockscreen). Buka kunci layar HP dulu.")
 
         d = u2.connect(device_serial)
         encoded = urllib.parse.quote(text)
